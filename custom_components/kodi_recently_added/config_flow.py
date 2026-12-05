@@ -15,8 +15,20 @@ OPTIONS_SCHEMA = vol.Schema({vol.Optional(CONF_HIDE_WATCHED, default=False): boo
 class KodiRecentlyAddedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Kodi Recently Added config flow."""
 
-    async def async_step_user(self, user_input: Optional[Dict[str, Any]]):
+    async def async_step_user(self, user_input: Optional[Dict[str, Any]] = None):
         """Handle a flow initialized via the user interface."""
+        return await self._async_select_kodi_instance("user", user_input)
+
+    async def async_step_reconfigure(
+        self, user_input: Optional[Dict[str, Any]] = None
+    ):
+        """Let the user pick a different Kodi instance, e.g. after Kodi was re-added."""
+        return await self._async_select_kodi_instance("reconfigure", user_input)
+
+    async def _async_select_kodi_instance(
+        self, step_id: str, user_input: Optional[Dict[str, Any]]
+    ):
+        """Show and handle the form for selecting a Kodi instance."""
         # Find all configured kodi instances to allow the user to select one.
         kodi_instances: Dict[str, str] = {
             entry.entry_id: entry.title
@@ -41,12 +53,15 @@ class KodiRecentlyAddedConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "kodi_not_configured"
 
             if not errors:
-                return self.async_create_entry(
-                    title="Kodi Recently Added", data={"kodi_entry_id": config_entry_id}
-                )
+                data = {"kodi_entry_id": config_entry_id}
+                if step_id == "reconfigure":
+                    return self.async_update_reload_and_abort(
+                        self._get_reconfigure_entry(), data=data
+                    )
+                return self.async_create_entry(title="Kodi Recently Added", data=data)
 
         return self.async_show_form(
-            step_id="user",
+            step_id=step_id,
             data_schema=data_schema,
             errors=errors,
         )

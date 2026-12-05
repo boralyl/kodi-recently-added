@@ -4,8 +4,11 @@ import asyncio
 import logging
 
 from homeassistant import config_entries, core
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 
 from .const import CONF_HIDE_WATCHED, DOMAIN
+from .utils import find_matching_config_entry
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = ["sensor"]
@@ -16,6 +19,20 @@ async def async_setup_entry(
 ) -> bool:
     """Set up platforms from a ConfigEntry."""
     kodi_entry_id = entry.data["kodi_entry_id"]
+    kodi_entry = find_matching_config_entry(hass, kodi_entry_id)
+    if kodi_entry is None:
+        # Happens when the Kodi integration was removed or re-added, which
+        # gives it a new entry id.
+        raise ConfigEntryError(
+            f"The Kodi integration this was set up with ({kodi_entry_id}) no "
+            "longer exists. Reconfigure Kodi Recently Added and select the "
+            "current Kodi instance."
+        )
+    if kodi_entry.state is not ConfigEntryState.LOADED:
+        raise ConfigEntryNotReady(
+            f"Kodi integration '{kodi_entry.title}' is not loaded yet"
+        )
+
     unsub_options_update_listener = entry.add_update_listener(options_update_listener)
     hass.data[DOMAIN][entry.entry_id] = {
         "hide_watched": entry.options.get(CONF_HIDE_WATCHED, False),
