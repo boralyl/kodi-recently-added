@@ -10,7 +10,17 @@
         },
         "description": "Select which Kodi integration to use.",
         "title": "Setup"
+      },
+      "reconfigure": {
+        "data": {
+          "kodi_entry_id": "Kodi integration"
+        },
+        "description": "Select which Kodi integration to use. Use this if Kodi was removed and added again.",
+        "title": "Reconfigure"
       }
+    },
+    "abort": {
+      "reconfigure_successful": "Reconfiguration was successful."
     }
   },
   "options": {

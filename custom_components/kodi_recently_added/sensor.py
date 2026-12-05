@@ -5,6 +5,7 @@ import voluptuous as vol
 from homeassistant import config_entries, core
 from homeassistant.components.kodi.const import DOMAIN as KODI_DOMAIN
 from homeassistant.components.sensor import PLATFORM_SCHEMA
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST
 import homeassistant.helpers.config_validation as cv
 
@@ -61,18 +62,14 @@ async def async_setup_platform(
         )
         return
 
-    try:
-        data = hass.data[KODI_DOMAIN][config_entry.entry_id]
-    except KeyError:
-        config_entries = [
-            entry.as_dict() for entry in hass.config_entries.async_entries(KODI_DOMAIN)
-        ]
+    if config_entry.state is not ConfigEntryState.LOADED:
         _LOGGER.error(
-            "Failed to setup sensor. Could not find kodi data from existing config entries: %s",
-            config_entries,
+            "Failed to setup sensor. Kodi config entry for host `%s` is not loaded (state: %s)",
+            host,
+            config_entry.state,
         )
         return
-    kodi = data[DATA_KODI]
+    kodi = config_entry.runtime_data.kodi
 
     tv_entity = KodiRecentlyAddedTVEntity(kodi, config_entry.data, hide_watched)
     movies_entity = KodiRecentlyAddedMoviesEntity(kodi, config_entry.data, hide_watched)
